@@ -109,23 +109,15 @@ ResearchMind orchestrates **four specialized AI agents** that collaborate in a s
    pip install streamlit torchvision
    ```
 
-4. **Set up environment variables**
-
-   Create a `.env` file in the project root:
-   ```env
-   GROQ_API_KEY=your_groq_api_key_here
-   TAVILY_API_KEY=your_tavily_api_key_here
-   ```
-
 ### Running the App
 
 **Streamlit Web UI** (recommended):
 ```bash
 streamlit run app.py
 ```
-The app will open at `http://localhost:8501`
+The app will open at `http://localhost:8501`. Enter your API keys in the sidebar — no `.env` file needed!
 
-**CLI Mode** (terminal-based):
+**CLI Mode** (terminal-based — requires `.env` file):
 ```bash
 python pipeline.py
 ```

@@ -1,14 +1,14 @@
 # pyrefly: ignore [missing-import]
 import streamlit as st
 import time
-from agents import build_reader_agent, build_search_agent, writer_chain, critic_chain
+from agents import build_reader_agent, build_search_agent, get_writer_chain, get_critic_chain
 
 # ── Page config ──────────────────────────────────────────────────────────────
 st.set_page_config(
     page_title="ResearchMind · AI Research Agent",
     page_icon="🔬",
     layout="centered",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="expanded",
 )
 
 # ── Custom CSS ────────────────────────────────────────────────────────────────
@@ -34,6 +34,17 @@ html, body, [class*="css"] {
 .block-container {
     padding: 2.5rem 1.5rem 4rem;
     max-width: 760px;
+}
+
+/* ── Sidebar styling ── */
+[data-testid="stSidebar"] {
+    background: #0e1219 !important;
+    border-right: 1px solid rgba(255,255,255,0.06) !important;
+}
+[data-testid="stSidebar"] .stMarkdown h1,
+[data-testid="stSidebar"] .stMarkdown h2,
+[data-testid="stSidebar"] .stMarkdown h3 {
+    color: #f1f5f9 !important;
 }
 
 /* ── Top bar ── */
@@ -115,22 +126,28 @@ html, body, [class*="css"] {
     margin: 1.5rem 0 2rem;
 }
 
-/* ── Input section ── */
-.input-section {
-    background: rgba(255,255,255,0.02);
-    border: 1px solid rgba(255,255,255,0.06);
-    border-radius: 14px;
-    padding: 1.8rem 2rem;
+/* ── Key status banner ── */
+.keys-ok {
+    background: rgba(16,185,129,0.08);
+    border: 1px solid rgba(16,185,129,0.2);
+    border-radius: 10px;
+    padding: 0.6rem 1rem;
+    font-size: 0.8rem;
+    color: #10b981;
+    text-align: center;
     margin-bottom: 1.5rem;
+    font-weight: 500;
 }
-.input-label {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: #64748b;
-    margin-bottom: 0.6rem;
+.keys-missing {
+    background: rgba(239,68,68,0.08);
+    border: 1px solid rgba(239,68,68,0.2);
+    border-radius: 10px;
+    padding: 0.6rem 1rem;
+    font-size: 0.8rem;
+    color: #ef4444;
+    text-align: center;
+    margin-bottom: 1.5rem;
+    font-weight: 500;
 }
 
 /* ── Streamlit input overrides ── */
@@ -406,6 +423,47 @@ details summary {
 """, unsafe_allow_html=True)
 
 
+# ── Sidebar: API Key inputs ──────────────────────────────────────────────────
+with st.sidebar:
+    st.markdown("### 🔑 API Keys")
+    st.markdown(
+        "<p style='font-size:0.8rem;color:#94a3b8;margin-bottom:1rem;'>"
+        "Your keys are never stored. They stay in your browser session only.</p>",
+        unsafe_allow_html=True,
+    )
+
+    groq_key = st.text_input(
+        "Groq API Key",
+        type="password",
+        placeholder="gsk_...",
+        help="Get your free key at [console.groq.com/keys](https://console.groq.com/keys)",
+    )
+    tavily_key = st.text_input(
+        "Tavily API Key",
+        type="password",
+        placeholder="tvly-...",
+        help="Get your free key at [app.tavily.com](https://app.tavily.com)",
+    )
+
+    st.markdown("---")
+    st.markdown(
+        "<p style='font-size:0.72rem;color:#475569;'>"
+        "🔒 Keys are used only for this session and are not saved anywhere.</p>",
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        "<p style='font-size:0.72rem;color:#475569;'>"
+        "📖 <b>How to get keys:</b></p>"
+        "<ul style='font-size:0.72rem;color:#475569;margin-top:0.2rem;'>"
+        "<li><a href='https://console.groq.com/keys' target='_blank'>Groq</a> — Free tier, instant signup</li>"
+        "<li><a href='https://app.tavily.com' target='_blank'>Tavily</a> — Free tier, 1000 searches/month</li>"
+        "</ul>",
+        unsafe_allow_html=True,
+    )
+
+keys_ready = bool(groq_key and tavily_key)
+
+
 # ── Helper: render a step card ────────────────────────────────────────────────
 def step_card(num: str, title: str, state: str, desc: str = ""):
     status_map = {
@@ -457,6 +515,13 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
+# ── Key status banner ────────────────────────────────────────────────────────
+if keys_ready:
+    st.markdown('<div class="keys-ok">✓ API keys configured — ready to go</div>', unsafe_allow_html=True)
+else:
+    st.markdown('<div class="keys-missing">⚠ Enter your API keys in the sidebar to get started</div>', unsafe_allow_html=True)
+
+
 # ── Input section ─────────────────────────────────────────────────────────────
 topic = st.text_input(
     "Research Topic",
@@ -464,8 +529,7 @@ topic = st.text_input(
     key="topic_input",
     label_visibility="visible",
 )
-run_btn = st.button("▶  Start Research Pipeline", use_container_width=True)
-
+run_btn = st.button("▶  Start Research Pipeline", use_container_width=True, disabled=not keys_ready)
 
 st.markdown('<div class="divider"></div>', unsafe_allow_html=True)
 
@@ -504,13 +568,13 @@ if run_btn:
         st.session_state.done = False
         st.rerun()
 
-if st.session_state.running and not st.session_state.done:
+if st.session_state.running and not st.session_state.done and keys_ready:
     results = {}
     topic_val = st.session_state.topic_input
 
     # ── Step 1: Search ──
     with st.spinner("🔍  Search Agent is working…"):
-        search_agent = build_search_agent()
+        search_agent = build_search_agent(groq_key, tavily_key)
         sr = search_agent.invoke({
             "messages": [("user", f"Find recent, reliable and detailed information about: {topic_val}")]
         })
@@ -520,7 +584,7 @@ if st.session_state.running and not st.session_state.done:
 
     # ── Step 2: Reader ──
     with st.spinner("📄  Reader Agent is analyzing sources…"):
-        reader_agent = build_reader_agent()
+        reader_agent = build_reader_agent(groq_key)
         rr = reader_agent.invoke({
             "messages": [("user",
                 f"Based on the following search results about '{topic_val}', "
@@ -533,6 +597,7 @@ if st.session_state.running and not st.session_state.done:
 
     # ── Step 3: Writer ──
     with st.spinner("✍️  Writer is drafting the report…"):
+        writer_chain = get_writer_chain(groq_key)
         research_combined = (
             f"SEARCH RESULTS:\n{results['search']}\n\n"
             f"DETAILED SCRAPED CONTENT:\n{results['reader']}"
@@ -545,6 +610,7 @@ if st.session_state.running and not st.session_state.done:
 
     # ── Step 4: Critic ──
     with st.spinner("🧐  Critic is reviewing the report…"):
+        critic_chain = get_critic_chain(groq_key)
         results["critic"] = critic_chain.invoke({
             "report": results["writer"]
         })
