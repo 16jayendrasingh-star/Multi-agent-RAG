@@ -1,4 +1,4 @@
-from langchain.tools import tool 
+from langchain_core.tools import tool 
 import requests
 from bs4 import BeautifulSoup
 from tavily import TavilyClient
