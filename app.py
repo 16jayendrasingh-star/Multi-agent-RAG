@@ -30,7 +30,7 @@ html, body, [class*="css"] {
 }
 
 /* ── Hide default streamlit chrome ── */
-#MainMenu, footer, header { visibility: hidden; }
+#MainMenu, footer { visibility: hidden; }
 .block-container {
     padding: 2.5rem 1.5rem 4rem;
     max-width: 760px;
