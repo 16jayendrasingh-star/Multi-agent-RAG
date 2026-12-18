@@ -17,78 +17,62 @@
   </a>
 </p>
 
----
+<p align="center">
+  <strong>Turn a topic prompt into a sourced Markdown report and self-critique in one command—or in your browser with BYOK keys.</strong>
+</p>
 
-## Overview
-
-> **Note on architecture:** Despite the repository name, ResearchMind implements a **live web-search and URL-scraping multi-agent pipeline** (rather than vector-store document indexing).
-
-ResearchMind orchestrates four stages sequentially:
-
-| Stage | Component | Responsibility |
-|-------|-----------|----------------|
-| 1 | **Search Agent** (`LangGraph` ReAct) | Queries Tavily Search for recent URLs and snippets |
-| 2 | **Reader Agent** (`LangGraph` ReAct) | Fetches and extracts visible text (up to 3,000 chars) via BeautifulSoup |
-| 3 | **Writer Chain** (`LangChain` LCEL) | Synthesizes gathered findings and URLs into a structured report |
-| 4 | **Critic Chain** (`LangChain` LCEL) | Scores the report (`X/10`) and returns concrete improvement feedback |
-
----
-
-## Architecture
-
-```
-User Topic
-   │
-   ▼
-Search Agent (Tavily Web Search) ──▶ URLs & Snippets
-   │
-   ▼
-Reader Agent (requests + BeautifulSoup) ──▶ Cleaned Source Text
-   │
-   ▼
-Writer Chain (Groq LLaMA 3.3 70B) ──▶ Structured Markdown Report
-   │
-   ▼
-Critic Chain (Groq LLaMA 3.3 70B) ──▶ Score + Strengths + Critique
+```bash
+python pipeline.py --topic "Autonomous multi-rotor navigation with onboard vision"
 ```
 
 ---
 
-## Getting Started
+## The Problem
+
+Drafting a quick technical brief normally means jumping across search tabs, skimming raw pages, pasting notes into a summary, and manually checking what is missing. ResearchMind chains those four steps into a reproducible **LangGraph + Groq + Tavily** workflow with both a Streamlit UI and a scriptable CLI.
+
+> **Architecture note:** Despite the repository name, this project performs **live web search and URL scraping**—it does *not* implement a vector database or document-chunk RAG index.
+
+---
+
+## Pipeline Stages
+
+| # | Stage | Implementation | Input → Output |
+| :-: | :--- | :--- | :--- |
+| 1 | **Search Agent** | `LangGraph` ReAct + Tavily (`max_results=5`) | Topic → Titles, URLs & 300-char snippets |
+| 2 | **Reader Agent** | `LangGraph` ReAct + `requests` / BeautifulSoup | Top URL → Cleaned visible text (capped at 3,000 chars) |
+| 3 | **Writer Chain** | `LangChain` LCEL + Groq `llama-3.3-70b-versatile` | Search + scraped text → Structured Markdown report |
+| 4 | **Critic Chain** | `LangChain` LCEL + Groq `llama-3.3-70b-versatile` | Draft report → `X/10` score, strengths, gaps & verdict |
+
+---
+
+## Quickstart
 
 ### Prerequisites
 
 - Python 3.10+
-- A [Groq API key](https://console.groq.com/keys)
-- A [Tavily API key](https://app.tavily.com)
+- [Groq API key](https://console.groq.com/keys) and [Tavily API key](https://app.tavily.com)
 
-### Installation
+### Install
 
 ```bash
 git clone https://github.com/16jayendrasingh-star/Multi-agent-RAG.git
 cd Multi-agent-RAG
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### Option 1: Streamlit Web UI (BYOK Sidebar)
+### Run
 
-```bash
-streamlit run app.py
-```
-
-Open `http://localhost:8501` and enter your Groq and Tavily API keys in the sidebar (held in browser session state only).
-
-### Option 2: CLI Mode
-
-```bash
-cp .env.example .env
-# Add GROQ_API_KEY and TAVILY_API_KEY to .env
-python pipeline.py --topic "Autonomous multi-rotor navigation with onboard vision"
-```
-
-Or run `python pipeline.py` to enter a topic interactively.
+- **Web UI (BYOK sidebar, keys stay in browser session state):**
+  ```bash
+  streamlit run app.py
+  ```
+- **CLI mode:**
+  ```bash
+  cp .env.example .env   # fill in GROQ_API_KEY and TAVILY_API_KEY
+  python pipeline.py --topic "Your research topic"
+  ```
 
 ---
 
@@ -96,19 +80,20 @@ Or run `python pipeline.py` to enter a topic interactively.
 
 ```
 Multi-agent-RAG/
-├── assets/banner.svg         # Repository header graphic
-├── tests/                    # Unit tests (mocked LLM & web requests)
-├── app.py                    # Streamlit web interface
-├── agents.py                 # LLM, ReAct agent, and LCEL chain factories
-├── tools.py                  # Tavily search tool & BeautifulSoup URL scraper
-├── pipeline.py               # CLI research pipeline runner
-├── requirements.txt          # Runtime dependencies
-├── requirements-dev.txt      # Test & lint dependencies
-├── .env.example              # Environment variable template
-└── LICENSE                   # MIT License
+├── assets/banner.svg                 # Header banner & 4-stage diagram
+├── tests/
+│   ├── conftest.py                   # Optional offline stubs when LLM SDKs aren't installed
+│   ├── test_agents_and_pipeline.py   # API-key validation & 4-stage orchestration tests
+│   └── test_tools.py                 # Search formatting, scheme guard & HTML stripping tests
+├── app.py                            # Streamlit BYOK web interface
+├── agents.py                         # LLM, ReAct agent & LCEL chain factories
+├── tools.py                          # Tavily search & URL scraper tools
+├── pipeline.py                       # Argparse / interactive CLI runner
+├── requirements.txt                  # Runtime dependencies
+├── requirements-dev.txt              # Test & lint dependencies
+├── .env.example                      # API key template
+└── LICENSE                           # MIT License
 ```
-
----
 
 ## Testing & Linting
 
@@ -118,12 +103,20 @@ pytest -v
 ruff check .
 ```
 
+All **8 unit tests** run with mocked LLM/search clients—no API keys or network calls needed.
+
 ---
+
+## Design Trade-offs & Known Limitations
+
+- **Single-page deep read:** The reader agent scrapes one top URL and truncates text at 3,000 characters to stay within fast Groq context budgets.
+- **No persistence or citation verification:** Reports are downloadable as `.md` files; there is no vector store, multi-turn memory, or automated fact-checking against source passages.
+- **Sequential execution:** All four stages run synchronously per request (`temperature=0`).
 
 ## Acknowledgments
 
 - Originally based on the multi-agent research prototype by **Akarsh Vyas** ([AkarshVyas/Multi-agent-research-system](https://github.com/AkarshVyas/Multi-agent-research-system), initial commit `122e915`).
-- Extended by **Jayendra Singh** with the Streamlit BYOK web interface, LangGraph agent factories, repaired CLI runner, HTML output escaping, dependency cleanup, and unit tests.
+- Extended by **Jayendra Singh** with the Streamlit BYOK web interface, LangGraph agent factories, repaired CLI runner, HTML output escaping (`html.escape`), dependency cleanup, and unit tests.
 
 ## License
 
