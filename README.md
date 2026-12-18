@@ -1,17 +1,21 @@
-<div align="center">
+<p align="center">
+  <img src="assets/banner.svg" alt="ResearchMind — Multi-Agent AI Research Pipeline" width="100%">
+</p>
 
-# ResearchMind
-
-### Multi-Agent AI Research Pipeline
-
-[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat&logo=python&logoColor=white)](https://python.org)
-[![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=flat&logo=streamlit&logoColor=white)](https://streamlit.io)
-[![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C?style=flat&logo=langchain&logoColor=white)](https://github.com/langchain-ai/langgraph)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-
-A sequential multi-agent research workflow built with **LangChain**, **LangGraph**, **Groq**, **Tavily**, and **Streamlit** that searches the web, scrapes primary sources, drafts a structured Markdown report, and critiques the final output.
-
-</div>
+<p align="center">
+  <a href="https://multi-agent-rag-by-jayendra.streamlit.app/">
+    <img src="https://img.shields.io/badge/Live_Demo-Streamlit_App-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Streamlit App">
+  </a>
+  <a href="https://python.org">
+    <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python">
+  </a>
+  <a href="https://github.com/langchain-ai/langgraph">
+    <img src="https://img.shields.io/badge/LangGraph-Agents-0D9488?style=for-the-badge&logo=langchain&logoColor=white" alt="LangGraph">
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-10B981?style=for-the-badge" alt="MIT License">
+  </a>
+</p>
 
 ---
 
@@ -92,6 +96,7 @@ Or run `python pipeline.py` to enter a topic interactively.
 
 ```
 Multi-agent-RAG/
+├── assets/banner.svg         # Repository header graphic
 ├── tests/                    # Unit tests (mocked LLM & web requests)
 ├── app.py                    # Streamlit web interface
 ├── agents.py                 # LLM, ReAct agent, and LCEL chain factories
