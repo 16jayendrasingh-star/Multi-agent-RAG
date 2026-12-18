@@ -1,179 +1,125 @@
 <div align="center">
 
-# 🔬 ResearchMind
+# ResearchMind
 
-### Multi-Agent AI Research System
+### Multi-Agent AI Research Pipeline
 
-A multi-agent research pipeline powered by **LangChain**, **LangGraph**, and **Groq** that automates the entire research workflow — from web search to report generation and quality review.
+[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat&logo=python&logoColor=white)](https://python.org)
+[![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=flat&logo=streamlit&logoColor=white)](https://streamlit.io)
+[![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C?style=flat&logo=langchain&logoColor=white)](https://github.com/langchain-ai/langgraph)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
-[![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io)
-[![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)](https://langchain.com)
-[![Groq](https://img.shields.io/badge/Groq-F55036?style=for-the-badge&logo=groq&logoColor=white)](https://groq.com)
-
----
+A sequential multi-agent research workflow built with **LangChain**, **LangGraph**, **Groq**, **Tavily**, and **Streamlit** that searches the web, scrapes primary sources, drafts a structured Markdown report, and critiques the final output.
 
 </div>
 
-## 📋 Overview
+---
 
-ResearchMind orchestrates **four specialized AI agents** that collaborate in a sequential pipeline to produce comprehensive, high-quality research reports on any topic:
+## Overview
 
-| Agent | Role | Description |
-|-------|------|-------------|
-| 🔍 **Search Agent** | Discovery | Searches the web via Tavily API for recent, reliable information |
-| 📄 **Reader Agent** | Extraction | Scrapes and extracts clean content from the most relevant sources |
-| ✍️ **Writer Chain** | Synthesis | Drafts a structured research report with findings, analysis, and sources |
-| 🧐 **Critic Chain** | Review | Evaluates the report quality, scores it, and provides actionable feedback |
+> **Note on architecture:** Despite the repository name, ResearchMind implements a **live web-search and URL-scraping multi-agent pipeline** (rather than vector-store document indexing).
 
-## 🏗️ Architecture
+ResearchMind orchestrates four stages sequentially:
+
+| Stage | Component | Responsibility |
+|-------|-----------|----------------|
+| 1 | **Search Agent** (`LangGraph` ReAct) | Queries Tavily Search for recent URLs and snippets |
+| 2 | **Reader Agent** (`LangGraph` ReAct) | Fetches and extracts visible text (up to 3,000 chars) via BeautifulSoup |
+| 3 | **Writer Chain** (`LangChain` LCEL) | Synthesizes gathered findings and URLs into a structured report |
+| 4 | **Critic Chain** (`LangChain` LCEL) | Scores the report (`X/10`) and returns concrete improvement feedback |
+
+---
+
+## Architecture
 
 ```
-┌─────────────────────────────────────────────────────┐
-│                   User Input (Topic)                │
-└─────────────────┬───────────────────────────────────┘
-                  │
-                  ▼
-┌─────────────────────────────────────────────────────┐
-│  🔍 Search Agent (LangGraph ReAct Agent)            │
-│  └─ Tool: Tavily Web Search                         │
-│  └─ Returns: Titles, URLs, Snippets                 │
-└─────────────────┬───────────────────────────────────┘
-                  │
-                  ▼
-┌─────────────────────────────────────────────────────┐
-│  📄 Reader Agent (LangGraph ReAct Agent)            │
-│  └─ Tool: URL Scraper (BeautifulSoup)               │
-│  └─ Returns: Cleaned text content (up to 3000 chars)│
-└─────────────────┬───────────────────────────────────┘
-                  │
-                  ▼
-┌─────────────────────────────────────────────────────┐
-│  ✍️ Writer Chain (LangChain Prompt → LLM → Parser)  │
-│  └─ Generates: Structured research report           │
-│  └─ Sections: Intro, Key Findings, Conclusion       │
-└─────────────────┬───────────────────────────────────┘
-                  │
-                  ▼
-┌─────────────────────────────────────────────────────┐
-│  🧐 Critic Chain (LangChain Prompt → LLM → Parser)  │
-│  └─ Outputs: Score (X/10), Strengths, Improvements  │
-└─────────────────┬───────────────────────────────────┘
-                  │
-                  ▼
-┌─────────────────────────────────────────────────────┐
-│              📝 Final Report + Feedback              │
-└─────────────────────────────────────────────────────┘
+User Topic
+   │
+   ▼
+Search Agent (Tavily Web Search) ──▶ URLs & Snippets
+   │
+   ▼
+Reader Agent (requests + BeautifulSoup) ──▶ Cleaned Source Text
+   │
+   ▼
+Writer Chain (Groq LLaMA 3.3 70B) ──▶ Structured Markdown Report
+   │
+   ▼
+Critic Chain (Groq LLaMA 3.3 70B) ──▶ Score + Strengths + Critique
 ```
 
-## ⚙️ Tech Stack
+---
 
-- **LLM Provider** — [Groq](https://groq.com) (LLaMA 3.3 70B Versatile)
-- **Agent Framework** — [LangGraph](https://github.com/langchain-ai/langgraph) (ReAct agents)
-- **Chain Framework** — [LangChain](https://github.com/langchain-ai/langchain) (prompt templates, output parsers)
-- **Web Search** — [Tavily API](https://tavily.com)
-- **Web Scraping** — BeautifulSoup4 + Requests
-- **Frontend** — [Streamlit](https://streamlit.io)
-- **Environment Management** — python-dotenv
-
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
-- Python 3.10 or higher
-- [Groq API key](https://console.groq.com/keys) (free tier available)
-- [Tavily API key](https://app.tavily.com) (free tier available)
+- Python 3.10+
+- A [Groq API key](https://console.groq.com/keys)
+- A [Tavily API key](https://app.tavily.com)
 
 ### Installation
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/16jayendrasingh-star/Multi-agent-RAG.git
-   cd Multi-agent-RAG
-   ```
+```bash
+git clone https://github.com/16jayendrasingh-star/Multi-agent-RAG.git
+cd Multi-agent-RAG
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
 
-2. **Create and activate a virtual environment**
-   ```bash
-   python -m venv venv
+### Option 1: Streamlit Web UI (BYOK Sidebar)
 
-   # Windows
-   venv\Scripts\activate
-
-   # macOS / Linux
-   source venv/bin/activate
-   ```
-
-3. **Install dependencies**
-   ```bash
-   pip install -r requirements.txt
-   pip install streamlit torchvision
-   ```
-
-### Running the App
-
-**Streamlit Web UI** (recommended):
 ```bash
 streamlit run app.py
 ```
-The app will open at `http://localhost:8501`. Enter your API keys in the sidebar — no `.env` file needed!
 
-**CLI Mode** (terminal-based — requires `.env` file):
+Open `http://localhost:8501` and enter your Groq and Tavily API keys in the sidebar (held in browser session state only).
+
+### Option 2: CLI Mode
+
 ```bash
-python pipeline.py
+cp .env.example .env
+# Add GROQ_API_KEY and TAVILY_API_KEY to .env
+python pipeline.py --topic "Autonomous multi-rotor navigation with onboard vision"
 ```
 
-## 📁 Project Structure
-
-```
-Multi-agent-RAG/
-├── app.py              # Streamlit web application with custom UI
-├── agents.py           # Agent & chain definitions (Search, Reader, Writer, Critic)
-├── tools.py            # Custom tools (Tavily search, URL scraper)
-├── pipeline.py         # CLI-based research pipeline runner
-├── requirements.txt    # Python dependencies
-├── .env                # API keys (not tracked by git)
-└── .gitignore          # Git ignore rules
-```
-
-## 🖥️ Screenshots
-
-### Research Interface
-The app features a professional dark-themed UI with a centered layout, teal/green accent colors, and a real-time pipeline status tracker.
-
-### Pipeline in Action
-1. Enter any research topic
-2. Click **"Start Research Pipeline"**
-3. Watch as each agent processes in sequence
-4. View the final report and critic feedback
-5. Download the report as a `.md` file
-
-## 🔧 Configuration
-
-| Variable | Description | Required |
-|----------|-------------|----------|
-| `GROQ_API_KEY` | API key for Groq LLM inference | ✅ |
-| `TAVILY_API_KEY` | API key for Tavily web search | ✅ |
-
-The default LLM model is `llama-3.3-70b-versatile` with `temperature=0` for deterministic outputs. You can modify this in `agents.py`.
-
-## 🤝 Contributing
-
-Contributions are welcome! Feel free to:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/your-feature`)
-3. Commit your changes (`git commit -m 'Add your feature'`)
-4. Push to the branch (`git push origin feature/your-feature`)
-5. Open a Pull Request
-
-## 📄 License
-
-This project is open source and available under the [MIT License](LICENSE).
+Or run `python pipeline.py` to enter a topic interactively.
 
 ---
 
-<div align="center">
+## Project Structure
 
-**Built with ❤️ using LangChain, LangGraph & Streamlit**
+```
+Multi-agent-RAG/
+├── tests/                    # Unit tests (mocked LLM & web requests)
+├── app.py                    # Streamlit web interface
+├── agents.py                 # LLM, ReAct agent, and LCEL chain factories
+├── tools.py                  # Tavily search tool & BeautifulSoup URL scraper
+├── pipeline.py               # CLI research pipeline runner
+├── requirements.txt          # Runtime dependencies
+├── requirements-dev.txt      # Test & lint dependencies
+├── .env.example              # Environment variable template
+└── LICENSE                   # MIT License
+```
 
-</div>
+---
+
+## Testing & Linting
+
+```bash
+pip install -r requirements-dev.txt
+pytest -v
+ruff check .
+```
+
+---
+
+## Acknowledgments
+
+- Originally based on the multi-agent research prototype by **Akarsh Vyas** ([AkarshVyas/Multi-agent-research-system](https://github.com/AkarshVyas/Multi-agent-research-system), initial commit `122e915`).
+- Extended by **Jayendra Singh** with the Streamlit BYOK web interface, LangGraph agent factories, repaired CLI runner, HTML output escaping, dependency cleanup, and unit tests.
+
+## License
+
+Licensed under the [MIT License](LICENSE).

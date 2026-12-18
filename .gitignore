@@ -1,4 +1,10 @@
 .env
 __pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
 venv/
-*.pyc
+.pytest_cache/
+.ruff_cache/
+research_report_*.md
+.DS_Store

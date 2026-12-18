@@ -1,6 +1,6 @@
-# pyrefly: ignore [missing-import]
-import streamlit as st
+import html
 import time
+import streamlit as st
 from agents import build_reader_agent, build_search_agent, get_writer_chain, get_critic_chain
 
 # ── Page config ──────────────────────────────────────────────────────────────
@@ -572,53 +572,58 @@ if st.session_state.running and not st.session_state.done and keys_ready:
     results = {}
     topic_val = st.session_state.topic_input
 
-    # ── Step 1: Search ──
-    with st.spinner("🔍  Search Agent is working…"):
-        search_agent = build_search_agent(groq_key, tavily_key)
-        sr = search_agent.invoke({
-            "messages": [("user", f"Find recent, reliable and detailed information about: {topic_val}")]
-        })
-        results["search"] = sr["messages"][-1].content
-        st.session_state.results = dict(results)
-    st.rerun() if False else None   # keep inline for now
+    try:
+        # ── Step 1: Search ──
+        with st.spinner("🔍  Search Agent is working…"):
+            search_agent = build_search_agent(groq_key, tavily_key)
+            sr = search_agent.invoke({
+                "messages": [("user", f"Find recent, reliable and detailed information about: {topic_val}")]
+            })
+            results["search"] = sr["messages"][-1].content
+            st.session_state.results = dict(results)
 
-    # ── Step 2: Reader ──
-    with st.spinner("📄  Reader Agent is analyzing sources…"):
-        reader_agent = build_reader_agent(groq_key)
-        rr = reader_agent.invoke({
-            "messages": [("user",
-                f"Based on the following search results about '{topic_val}', "
-                f"pick the most relevant URL and scrape it for deeper content.\n\n"
-                f"Search Results:\n{results['search'][:800]}"
-            )]
-        })
-        results["reader"] = rr["messages"][-1].content
-        st.session_state.results = dict(results)
+        # ── Step 2: Reader ──
+        with st.spinner("📄  Reader Agent is analyzing sources…"):
+            reader_agent = build_reader_agent(groq_key)
+            rr = reader_agent.invoke({
+                "messages": [("user",
+                    f"Based on the following search results about '{topic_val}', "
+                    f"pick the most relevant URL and scrape it for deeper content.\n\n"
+                    f"Search Results:\n{results['search'][:800]}"
+                )]
+            })
+            results["reader"] = rr["messages"][-1].content
+            st.session_state.results = dict(results)
 
-    # ── Step 3: Writer ──
-    with st.spinner("✍️  Writer is drafting the report…"):
-        writer_chain = get_writer_chain(groq_key)
-        research_combined = (
-            f"SEARCH RESULTS:\n{results['search']}\n\n"
-            f"DETAILED SCRAPED CONTENT:\n{results['reader']}"
-        )
-        results["writer"] = writer_chain.invoke({
-            "topic": topic_val,
-            "research": research_combined
-        })
-        st.session_state.results = dict(results)
+        # ── Step 3: Writer ──
+        with st.spinner("✍️  Writer is drafting the report…"):
+            writer_chain = get_writer_chain(groq_key)
+            research_combined = (
+                f"SEARCH RESULTS:\n{results['search']}\n\n"
+                f"DETAILED SCRAPED CONTENT:\n{results['reader']}"
+            )
+            results["writer"] = writer_chain.invoke({
+                "topic": topic_val,
+                "research": research_combined
+            })
+            st.session_state.results = dict(results)
 
-    # ── Step 4: Critic ──
-    with st.spinner("🧐  Critic is reviewing the report…"):
-        critic_chain = get_critic_chain(groq_key)
-        results["critic"] = critic_chain.invoke({
-            "report": results["writer"]
-        })
-        st.session_state.results = dict(results)
+        # ── Step 4: Critic ──
+        with st.spinner("🧐  Critic is reviewing the report…"):
+            critic_chain = get_critic_chain(groq_key)
+            results["critic"] = critic_chain.invoke({
+                "report": results["writer"]
+            })
+            st.session_state.results = dict(results)
 
-    st.session_state.running = False
-    st.session_state.done = True
-    st.rerun()
+        st.session_state.done = True
+    except Exception as exc:
+        st.error(f"Pipeline execution failed: {exc}")
+    finally:
+        st.session_state.running = False
+
+    if st.session_state.done:
+        st.rerun()
 
 
 # ── Results display ───────────────────────────────────────────────────────────
@@ -628,16 +633,16 @@ if r:
     st.markdown('<div class="divider"></div>', unsafe_allow_html=True)
     st.markdown('<div class="results-heading">Results</div>', unsafe_allow_html=True)
 
-    # Raw outputs in expanders
+    # Raw outputs in expanders (escape raw web/LLM text before HTML rendering)
     if "search" in r:
         with st.expander("🔍 Search Results", expanded=False):
             st.markdown(f'<div class="result-panel"><div class="result-panel-title">Search Agent Output</div>'
-                        f'<div class="result-content">{r["search"]}</div></div>', unsafe_allow_html=True)
+                        f'<div class="result-content">{html.escape(r["search"])}</div></div>', unsafe_allow_html=True)
 
     if "reader" in r:
         with st.expander("📄 Extracted Content", expanded=False):
             st.markdown(f'<div class="result-panel"><div class="result-panel-title">Reader Agent Output</div>'
-                        f'<div class="result-content">{r["reader"]}</div></div>', unsafe_allow_html=True)
+                        f'<div class="result-content">{html.escape(r["reader"])}</div></div>', unsafe_allow_html=True)
 
     # Final report
     if "writer" in r:

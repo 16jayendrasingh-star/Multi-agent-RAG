@@ -1,11 +1,13 @@
-from langgraph.prebuilt import create_react_agent
-from langchain_groq import ChatGroq
-from langchain_core.prompts import ChatPromptTemplate
+"""Agent and chain factory definitions for the ResearchMind pipeline."""
+
 from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_groq import ChatGroq
+from langgraph.prebuilt import create_react_agent
+
 from tools import create_web_search_tool, scrape_url
 
-
-# ── Prompt templates (shared across all users) ──────────────────────────────
+DEFAULT_MODEL = "llama-3.3-70b-versatile"
 
 writer_prompt = ChatPromptTemplate.from_messages([
     ("system", "You are an expert research writer. Write clear, structured and insightful reports."),
@@ -26,7 +28,7 @@ Be detailed, factual and professional."""),
 ])
 
 critic_prompt = ChatPromptTemplate.from_messages([
-     ("system", "You are a sharp and constructive research critic. Be honest and specific."),
+    ("system", "You are a sharp and constructive research critic. Be honest and specific."),
     ("human", """Review the research report below and evaluate it strictly.
 
 Report:
@@ -49,39 +51,41 @@ One line verdict:
 ])
 
 
-# ── Factory functions (accept user-provided API keys) ────────────────────────
+def _require_key(value: str, label: str) -> str:
+    """Validate that a required API key is non-empty."""
+    cleaned = (value or "").strip()
+    if not cleaned:
+        raise ValueError(f"{label} is required and cannot be empty.")
+    return cleaned
 
-def get_llm(groq_api_key: str):
-    """Create a ChatGroq LLM instance with the user-provided API key."""
-    return ChatGroq(model="llama-3.3-70b-versatile", temperature=0, api_key=groq_api_key)
+
+def get_llm(groq_api_key: str, model: str = DEFAULT_MODEL) -> ChatGroq:
+    """Create a deterministic ChatGroq LLM instance with the given API key."""
+    key = _require_key(groq_api_key, "Groq API key")
+    return ChatGroq(model=model, temperature=0, api_key=key)
 
 
 def build_search_agent(groq_api_key: str, tavily_api_key: str):
-    """Build the search agent with user-provided keys."""
+    """Build the LangGraph ReAct search agent backed by Tavily search."""
     llm = get_llm(groq_api_key)
-    web_search = create_web_search_tool(tavily_api_key)
-    return create_react_agent(
-        model=llm,
-        tools=[web_search]
-    )
+    tavily_key = _require_key(tavily_api_key, "Tavily API key")
+    web_search = create_web_search_tool(tavily_key)
+    return create_react_agent(model=llm, tools=[web_search])
 
 
 def build_reader_agent(groq_api_key: str):
-    """Build the reader agent with the user-provided Groq key."""
+    """Build the LangGraph ReAct reader agent backed by the URL scraper tool."""
     llm = get_llm(groq_api_key)
-    return create_react_agent(
-        model=llm,
-        tools=[scrape_url]
-    )
+    return create_react_agent(model=llm, tools=[scrape_url])
 
 
 def get_writer_chain(groq_api_key: str):
-    """Create the writer chain with the user-provided Groq key."""
+    """Create the report-synthesis chain."""
     llm = get_llm(groq_api_key)
     return writer_prompt | llm | StrOutputParser()
 
 
 def get_critic_chain(groq_api_key: str):
-    """Create the critic chain with the user-provided Groq key."""
+    """Create the report-evaluation critic chain."""
     llm = get_llm(groq_api_key)
     return critic_prompt | llm | StrOutputParser()
