@@ -12,6 +12,9 @@
   <a href="https://github.com/langchain-ai/langgraph">
     <img src="https://img.shields.io/badge/LangGraph-Agents-0D9488?style=for-the-badge&logo=langchain&logoColor=white" alt="LangGraph">
   </a>
+  <a href="https://github.com/16jayendrasingh-star/Multi-agent-RAG/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/16jayendrasingh-star/Multi-agent-RAG/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="CI Status">
+  </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-10B981?style=for-the-badge" alt="MIT License">
   </a>
