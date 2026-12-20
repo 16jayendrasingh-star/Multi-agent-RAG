@@ -1,7 +1,14 @@
 import html
 import time
+
 import streamlit as st
-from agents import build_reader_agent, build_search_agent, get_writer_chain, get_critic_chain
+
+from agents import (
+    build_reader_agent,
+    build_search_agent,
+    get_critic_chain,
+    get_writer_chain,
+)
 
 # ── Page config ──────────────────────────────────────────────────────────────
 st.set_page_config(
@@ -586,10 +593,13 @@ if st.session_state.running and not st.session_state.done and keys_ready:
         with st.spinner("📄  Reader Agent is analyzing sources…"):
             reader_agent = build_reader_agent(groq_key)
             rr = reader_agent.invoke({
-                "messages": [("user",
-                    f"Based on the following search results about '{topic_val}', "
-                    f"pick the most relevant URL and scrape it for deeper content.\n\n"
-                    f"Search Results:\n{results['search'][:800]}"
+                "messages": [(
+                    "user",
+                    (
+                        f"Based on the following search results about '{topic_val}', "
+                        "pick the most relevant URL and scrape it for deeper content.\n\n"
+                        f"Search Results:\n{results['search'][:800]}"
+                    ),
                 )]
             })
             results["reader"] = rr["messages"][-1].content
@@ -617,7 +627,7 @@ if st.session_state.running and not st.session_state.done and keys_ready:
             st.session_state.results = dict(results)
 
         st.session_state.done = True
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         st.error(f"Pipeline execution failed: {exc}")
     finally:
         st.session_state.running = False

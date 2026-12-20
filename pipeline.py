@@ -2,7 +2,6 @@
 
 import argparse
 import os
-from typing import Optional
 
 from dotenv import load_dotenv
 
@@ -15,8 +14,8 @@ from agents import (
 
 
 def resolve_api_keys(
-    groq_api_key: Optional[str] = None,
-    tavily_api_key: Optional[str] = None,
+    groq_api_key: str | None = None,
+    tavily_api_key: str | None = None,
 ) -> tuple[str, str]:
     """Load Groq and Tavily API keys from explicit arguments or environment variables."""
     load_dotenv()
@@ -38,8 +37,8 @@ def resolve_api_keys(
 
 def run_research_pipeline(
     topic: str,
-    groq_api_key: Optional[str] = None,
-    tavily_api_key: Optional[str] = None,
+    groq_api_key: str | None = None,
+    tavily_api_key: str | None = None,
     verbose: bool = True,
 ) -> dict[str, str]:
     """Execute search, reader, writer, and critic stages for a research topic."""
@@ -75,9 +74,11 @@ def run_research_pipeline(
         "messages": [
             (
                 "user",
-                f"Based on the following search results about '{cleaned_topic}', "
-                f"pick the most relevant URL and scrape it for deeper content.\n\n"
-                f"Search Results:\n{state['search_results'][:800]}",
+                (
+                    f"Based on the following search results about '{cleaned_topic}', "
+                    "pick the most relevant URL and scrape it for deeper content.\n\n"
+                    f"Search Results:\n{state['search_results'][:800]}"
+                ),
             )
         ]
     })

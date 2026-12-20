@@ -53,5 +53,5 @@ def scrape_url(url: str) -> str:
             tag.decompose()
         text = soup.get_text(separator=" ", strip=True)
         return text[:3000] if text else "Page returned no readable text."
-    except Exception as exc:
+    except (requests.RequestException, ValueError) as exc:
         return f"Could not scrape URL: {exc}"

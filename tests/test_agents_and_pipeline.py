@@ -21,9 +21,11 @@ def test_agent_factories_require_non_empty_keys():
 def test_resolve_api_keys_validates_missing(monkeypatch):
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
     monkeypatch.delenv("TAVILY_API_KEY", raising=False)
-    with patch.object(pipeline, "load_dotenv", return_value=False):
-        with pytest.raises(ValueError, match="GROQ_API_KEY, TAVILY_API_KEY"):
-            pipeline.resolve_api_keys()
+    with (
+        patch.object(pipeline, "load_dotenv", return_value=False),
+        pytest.raises(ValueError, match="GROQ_API_KEY, TAVILY_API_KEY"),
+    ):
+        pipeline.resolve_api_keys()
 
 
 def test_run_research_pipeline_rejects_empty_topic():
